@@ -179,7 +179,7 @@ cython_debug/
 
 # Terraform folder
 .terraform/
-
+*.env
 .misc/
 .scratch/
 .cache/

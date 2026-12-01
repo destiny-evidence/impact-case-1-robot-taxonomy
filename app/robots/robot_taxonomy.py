@@ -273,7 +273,7 @@ class ClassificationRunner(Runner):
                 #   Case: missing title or abstract
                 # 3.2) Latest parent annotation is True and existing self is Tombstone -> do nothing
                 # 4.2) Latest parent annotation is True and no existing self exists    -> do nothing
-                elif parent_has_include and not parent_has_exclude and ((not self_has_anno) != self_has_tomb) and not abstract_is_valid:
+                elif parent_has_include and not parent_has_exclude and (not self_has_anno or self_has_tomb) and not abstract_is_valid:
                     results.skip(reference_id=reference.id, reason=None)
 
                 #  Case: has title AND abstract
@@ -297,9 +297,9 @@ class ClassificationRunner(Runner):
                 else:
                     results.fail(reference_id=reference.id, reason="Undefined constellation of prior enhancements!")
 
-            except FailureRateThresholdExceededError:
-                # Exceeded max failure rate, stop right away!
-                raise
+            # except FailureRateThresholdExceededError:
+            #     # Exceeded max failure rate, stop right away!
+            #     raise
             except Exception as e:  # noqa: BLE001
                 results.fail(reference_id=reference.id, reason=f"Failed to process reference: {e}")
         return needs_classification
