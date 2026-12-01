@@ -38,7 +38,27 @@ class TaxonomyRobot(Runner):
                     "must": [
                         {"term": {"changeset.enhancements.content.annotations.scheme": self.settings.upstream_scheme}},
                         {"term": {"changeset.enhancements.content.annotations.label": self.settings.upstream_label}},
-                    ]
+                    ],
+                    "must_not": [
+                        {
+                            "bool": {
+                                "must": [
+                                    # Reference was (re-)classified as included by the upstream annotation ...
+                                    {
+                                        "bool": {
+                                            "must": [
+                                                {"term": {"changeset.enhancements.content.annotations.scheme": self.settings.upstream_scheme}},
+                                                {"term": {"changeset.enhancements.content.annotations.label": self.settings.upstream_label}},
+                                                {"term": {"changeset.enhancements.content.annotations.value": False}},
+                                            ]
+                                        }
+                                    },
+                                    # ... but this robot has not produced any enhancement for it (not limited to the changeset).
+                                    {"bool": {"must_not": [{"term": {"enhancements.source": self.NAME}}]}},
+                                ]
+                            }
+                        }
+                    ],
                 }
             },
         )
