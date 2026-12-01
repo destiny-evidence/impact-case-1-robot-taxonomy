@@ -174,6 +174,10 @@ class Settings(BaseSettings):
         description="Minimum tokens for a document to be extractable; below this (e.g. missing abstract) it is skipped as invalid",
         ge=1,
     )
+    min_text_length: int = Field(
+        default=200,
+        description="Minimum length of title+abstract that we might consider for classification",
+    )
 
     # Robot identification and authentication settings
     robot_secret: SecretStr = Field(
@@ -187,6 +191,8 @@ class Settings(BaseSettings):
 
     extraction_attribute_csv: Path = Field(default=Path(".configs/taxonomy/prompts_used.csv"), description="Path to the attribute csv.")
 
+    self_robot_name: str = "Climate and health taxonomy annotation robot"
+    upstream_robot_name: str = "Climate and health (IC1) LLM 3-level inclusion robot"
     upstream_scheme: str = Field(
         default="domain-inclusion",
         description="scheme of the inclusion annotation that triggers taxonomy annotation.",
@@ -196,25 +202,20 @@ class Settings(BaseSettings):
         description="label of the final inclusion decision that triggers taxonomy annotation.",
     )
 
-    abandon_threshold: float = Field(
-        default=0.1,
-        description="Shut the robot down (leaving the batch unfinalised for redelivery) if more than this "
-        "fraction of references fail after retries — a signal of a systemic outage rather than bad documents.",
-        ge=0.0,
-        le=1.0,
-    )
-
-    supersede_existing: bool = Field(
-        default=False,
-        description="Run classification again for a reference marked as relevant and where we already have a taxonomy enhancement and supersede that.",
-    )
-
     # Enhancement settings
     enhancement_visibility: Visibility = Field(default=Visibility.PUBLIC, description="Visibility level for Enhancements")
 
     vocabulary_uid: str = Field(description="Project UID under which the vocabulary is published in the Vocabulary Builder.")
 
     vocabulary_version: str = Field(description="Published vocabulary version.")
+
+    max_failure_rate: float | None = Field(
+        default=None,
+        gt=0.0,
+        lt=1.0,
+        description="Shut the robot down (leaving the batch unfinalised for redelivery) if more than this fraction of "
+        "references in a batch encounter an error — a signal of a systemic outage rather than bad documents. Unset disables the check.",
+    )
 
     @model_validator(mode="after")
     def _warn_missing_otel_api_key(self) -> "Settings":

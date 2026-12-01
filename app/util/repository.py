@@ -91,7 +91,7 @@ class Repository:
             settings.robot_secret.get_secret_value(),
             settings.robot_id,
         )
-        self.robot_client.session.timeout = httpx.Timeout(HTTP_TIMEOUT_SECONDS)
+        self.robot_client.session.timeout = HTTP_TIMEOUT_SECONDS  # plain float is accepted by the underlying httpx(2) session
 
         self.blob_client = httpx.AsyncClient(timeout=HTTP_TIMEOUT_SECONDS)
 
