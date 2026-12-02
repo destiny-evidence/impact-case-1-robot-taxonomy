@@ -280,6 +280,23 @@ class TestUpstreamExclusion:
         assert tombstone.source == SELF_ROBOT
         assert tombstone.visibility == Visibility.PUBLIC
 
+    @pytest.mark.parametrize("cascade_stopped_early", [False, True])
+    def test_no_visible_upstream_inclusion_retracts_self_lde(self, make_robot: RobotFactory, cascade_stopped_early: bool) -> None:
+        """The repository hides tombstoned chains from robots, and a cascade that stopped early has no high-precision label."""
+        reference = _make_reference()
+        taxonomy_enh = _make_lde(reference.id)
+        upstream = [_make_inclusion(reference.id, value=False, label="destiny-high-recall")] if cascade_stopped_early else []
+        reference.enhancements = [*upstream, taxonomy_enh]
+
+        robot, repository, classifier = make_robot([reference])
+
+        _run_loop_assert_batch_processed(robot)
+        assert classifier.classified == []
+        assert _submitted_errors(repository) == []
+        (tombstone,) = _submitted_enhancements(repository)
+        assert isinstance(tombstone.content, TombstoneEnhancement)
+        assert tombstone.supersedes == taxonomy_enh.id
+
     def test_upstream_tombstone_treated_like_exclusion(self, make_robot: RobotFactory) -> None:
         reference = _make_reference()
         taxonomy_enh = _make_lde(reference.id)
