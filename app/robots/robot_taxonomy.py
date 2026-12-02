@@ -62,11 +62,9 @@ class ClassificationRunner(Runner):
      11) Latest parent annotation is Tombstone and existing self is Tombstone -> Do nothing
      12) Latest parent annotation is Tombstone and no existing self exists    -> Do nothing
 
-     13) Parent annotation but not high-precision                             -> Do nothing
-
     Cases 5-8 should have been a Tombstone upstream, so treating 9-12 the same way.
-    Case 13 handled explicitly: upstream changes that touch neither our scheme/label annotation chain
-    nor a Tombstone are skipped without touching the reference.
+    Robots never see tombstoned chains, so a Tombstone parent arrives as no parent at all, and a Tombstone self as no self.
+    An upstream annotation without our scheme/label is treated as an exclusion too.
 
     Produces per-reference error on multiple parent annotation chains with this scheme/label combination.
     """
@@ -203,21 +201,6 @@ class ClassificationRunner(Runner):
                 )
             ),
             # This robot writes LinkedDataEnhancement (and TombstoneEnhancement) annotations.
-            # Any annotation by the parent runner carrying our scheme/label, regardless of value
-            "parent-anno": lambda e: (
-                e.source == self.settings.upstream_robot_name
-                and isinstance(e.content, AnnotationEnhancement)
-                and any(
-                    (
-                        (
-                            isinstance(annotation, BooleanAnnotation)
-                            and annotation.scheme == self.settings.upstream_scheme
-                            and annotation.label == self.settings.upstream_label
-                        )
-                        for annotation in e.content.annotations
-                    ),
-                )
-            ),
             "self-anno": lambda e: isinstance(e.content, AnnotationEnhancement | LinkedDataEnhancement) and e.source == self.settings.self_robot_name,
             "self-tomb": lambda e: isinstance(e.content, TombstoneEnhancement) and e.source == self.settings.self_robot_name,
             "self": lambda e: e.source == self.settings.self_robot_name,
@@ -232,10 +215,12 @@ class ClassificationRunner(Runner):
         for reference in references:
             try:
                 existing_enhancements = gather_dict(find_enhancements(reference, self.enhancement_filter, check_reference_id=True, skip_superseded=True))
-                n_parent_anno = len(existing_enhancements.get("parent-anno", []))
-                n_parent_excl = len(existing_enhancements.get("parent-excl", []))
-                parent_has_include = len(existing_enhancements.get("parent-incl", [])) == 1
-                parent_has_exclude = n_parent_excl == 1
+                parent_includes = existing_enhancements.get("parent-incl", [])
+                parent_excludes = existing_enhancements.get("parent-excl", [])
+                parent_has_include = len(parent_includes) == 1
+                # Robots never see tombstones, so a withdrawn parent chain looks absent. An upstream
+                # annotation without our scheme/label (a cascade that stopped early) also means excluded.
+                parent_has_exclude = len(parent_excludes) == 1 or not (parent_includes or parent_excludes)
                 self_has_anno = len(existing_enhancements.get("self-anno", [])) == 1
                 self_has_tomb = len(existing_enhancements.get("self-tomb", [])) == 1
                 abstract_is_valid = self._enhancements_to_text(existing_enhancements) is not None
@@ -288,10 +273,6 @@ class ClassificationRunner(Runner):
                     and len(existing_enhancements.get("self", [])) <= MAX_SELF_ENHANCEMENTS  # has one or none self enhancement (tombstone or annotation)
                 ):
                     needs_classification.append((reference.id, existing_enhancements))
-
-                # 13) Parent annotation but not with our scheme/label, or an unrelated upstream change -> Do nothing
-                elif not parent_has_include and not parent_has_exclude and n_parent_anno == 0 and n_parent_excl == 0:
-                    results.skip(reference_id=reference.id, reason="Upstream change does not concern this robot")
 
                 # Inconsistent data, e.g. multiple parent annotation chains with our scheme/label -> Error!
                 else:
