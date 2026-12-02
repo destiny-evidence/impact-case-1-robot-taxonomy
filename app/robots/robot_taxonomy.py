@@ -297,9 +297,9 @@ class ClassificationRunner(Runner):
                 else:
                     results.fail(reference_id=reference.id, reason="Undefined constellation of prior enhancements!")
 
-            # except FailureRateThresholdExceededError:
-            #     # Exceeded max failure rate, stop right away!
-            #     raise
+            except FailureRateThresholdExceededError:
+                # Exceeded max failure rate, stop right away!
+                raise
             except Exception as e:  # noqa: BLE001
                 results.fail(reference_id=reference.id, reason=f"Failed to process reference: {e}")
         return needs_classification
