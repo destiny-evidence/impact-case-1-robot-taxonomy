@@ -1,7 +1,8 @@
 import asyncio
 import time
-from collections.abc import Generator
+from collections.abc import Generator, Hashable, Iterable
 from contextlib import contextmanager
+from typing import overload
 
 
 @contextmanager
@@ -48,3 +49,33 @@ class RateLimiter:
         """Release unused permits into the pool."""
         async with self._lock:
             self._permits = min(self.rate, self._permits + n)
+
+
+def gather_dict[T](lst: Iterable[tuple[str, T]]) -> dict[str, list[T]]:
+    """Create a dictionary from a sequence of key/value tuples, keeping all values per (duplicate) key."""
+    ret: dict[str, list[T]] = {}
+    for k, v in lst:
+        if k not in ret:
+            ret[k] = []
+        ret[k].append(v)
+    return ret
+
+
+@overload
+def list_or_none(obj: None) -> None: ...
+
+
+@overload
+def list_or_none[T: Hashable](obj: list[T]) -> list[T] | None: ...
+
+
+@overload
+def list_or_none[T: Hashable](obj: T) -> list[T] | None: ...
+
+
+def list_or_none[T: Hashable](obj: T | list[T] | None) -> list[T] | None:
+    if not obj:
+        return None
+    if isinstance(obj, list):
+        return obj
+    return [obj]

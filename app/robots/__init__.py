@@ -1,3 +1,3 @@
-from .robot_taxonomy import TaxonomyRobot
+from .robot_taxonomy import ClassificationRunner
 
-__all__ = ["TaxonomyRobot"]
+__all__ = ["ClassificationRunner"]
