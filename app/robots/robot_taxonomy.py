@@ -106,8 +106,8 @@ class ClassificationRunner(Runner):
     def _enhancements_to_text(self, enhancements: dict[str, list[Enhancement]]) -> tuple[str, str] | None:
         if not enhancements.get("title") or not enhancements.get("abstract"):
             return None
-        title = cast("BibliographicMetadataEnhancement", enhancements["title"][-1].content).title or ""
-        abstract = cast("AbstractContentEnhancement", enhancements["abstract"][-1].content).abstract
+        title = cast("BibliographicMetadataEnhancement", enhancements["title"][0].content).title or ""
+        abstract = cast("AbstractContentEnhancement", enhancements["abstract"][0].content).abstract
         if (len(title) + len(abstract)) < self.settings.min_text_length:
             return None
         return title, abstract
@@ -290,8 +290,8 @@ class ClassificationRunner(Runner):
         return {
             "derived_from": [
                 # We derive only from what the decision was based on (title, abstract), not from what prompted it (the parent-incl annotation).
-                cast("UUID", enhancements["title"][-1].id),
-                cast("UUID", enhancements["abstract"][-1].id),
+                cast("UUID", enhancements["title"][0].id),
+                cast("UUID", enhancements["abstract"][0].id),
             ],
             "supersedes": enhancements["self"][-1].id if enhancements.get("self") else None,
         }

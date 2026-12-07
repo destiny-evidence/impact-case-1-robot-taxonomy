@@ -411,6 +411,21 @@ class TestClassificationSupersession:
         assert lde.derived_from is not None
         assert set(lde.derived_from) == {title_enh.id, abstract_enh.id}
 
+    def test_classifies_on_first_title_and_abstract(self, make_robot: RobotFactory) -> None:
+        """The repository orders enhancements highest priority first, so the first title and abstract are the ones to use."""
+        reference = _make_reference()
+        title_enh, other_title_enh = _make_title(reference.id, "Preferred title"), _make_title(reference.id, "Fallback title")
+        abstract_enh, other_abstract_enh = _make_abstract(reference.id), _make_abstract(reference.id)
+        reference.enhancements = [_make_inclusion(reference.id, value=True), title_enh, abstract_enh, other_title_enh, other_abstract_enh]
+
+        robot, repository, classifier = make_robot([reference])
+
+        _run_loop_assert_batch_processed(robot)
+        assert classifier.classified == ["Preferred title"]
+        (lde,) = _submitted_enhancements(repository)
+        assert lde.derived_from is not None
+        assert set(lde.derived_from) == {title_enh.id, abstract_enh.id}
+
     def test_included_with_live_self_lde_supersedes_it(self, make_robot: RobotFactory) -> None:
         reference = _make_reference()
         title = "Existing taxonomy entry"
