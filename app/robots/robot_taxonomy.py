@@ -293,7 +293,7 @@ class ClassificationRunner(Runner):
                 cast("UUID", enhancements["title"][0].id),
                 cast("UUID", enhancements["abstract"][0].id),
             ],
-            "supersedes": enhancements["self"][-1].id if enhancements.get("self") else None,
+            "supersedes": enhancements["self"][0].id if enhancements.get("self") else None,
         }
 
     async def _loop_task(self) -> bool:
