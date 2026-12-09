@@ -129,7 +129,7 @@ celerybeat.pid
 
 # Environments
 .env
-.env.*
+!.env.example
 .venv
 env/
 venv/
@@ -179,8 +179,7 @@ cython_debug/
 
 # Terraform folder
 .terraform/
-
+*.env
 .misc/
 .scratch/
-.configs/
 .cache/
